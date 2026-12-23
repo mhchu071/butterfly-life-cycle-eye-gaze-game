@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生物的生命週期：蝴蝶 | Butterfly Life Cycle Eye-Gaze Game</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & ACCESSIBILITY THEMES
+       ========================================================================== */
+    :root {
+      --bg-main: #12151C;
+      --bg-surface: #1B202C;
+      --bg-card: #222938;
+      --bg-elevated: #2A3346;
+      --text-main: #F8FAFC;
+      --text-muted: #CBD5E1;
+      --accent: #38BDF8;
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --success: #22C55E;
+      --warning: #FACC15;
+      --danger: #F87171;
+      --border-color: #475569;
+      --border-width: 3px;
+      --card-scale: 1;
+      --font-base: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Inter", system-ui, sans-serif;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    /* High-Contrast Yellow on Black */
+    body[data-theme="hc-yellow"] {
+      --bg-main: #000000;
+      --bg-surface: #0A0A0A;
+      --bg-card: #111111;
+      --bg-elevated: #1A1A00;
+      --text-main: #FFE600;
+      --text-muted: #FFF380;
+      --accent: #FFE600;
+      --accent-glow: rgba(255, 230, 0, 0.55);
+      --border-color: #FFE600;
+      --success: #FFE600;
+    }
+
+    /* High-Contrast White on Dark Blue */
+    body[data-theme="hc-blue"] {
+      --bg-main: #0A1931;
+      --bg-surface: #0F2547;
+      --bg-card: #132F5B;
+      --bg-elevated: #193E75;
+      --text-main: #FFFFFF;
+      --text-muted: #DBEAFE;
+      --accent: #FFFFFF;
+      --accent-glow: rgba(255, 255, 255, 0.55);
+      --border-color: #FFFFFF;
+      --success: #60A5FA;
+    }
+
+    /* High-Contrast Green on Black */
+    body[data-theme="hc-green"] {
+      --bg-main: #000000;
+      --bg-surface: #06120A;
+      --bg-card: #0A1C10;
+      --bg-elevated: #102B19;
+      --text-main: #00FF66;
+      --text-muted: #80FFB3;
+      --accent: #00FF66;
+      --accent-glow: rgba(0, 255, 102, 0.55);
+      --border-color: #00FF66;
+      --success: #00FF66;
+    }
+
+    /* Thick border toggle */
+    body[data-thick-border="true"] {
+      --border-width: 6px;
+    }
+
+    /* ==========================================================================
+       GLOBAL RESET & CURSOR HIDING
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      cursor: none !important;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body[data-show-native-cursor="true"] *,
+    body[data-show-native-cursor="true"] *::before,
+    body[data-show-native-cursor="true"] *::after {
+      cursor: auto !important;
+    }
+
+    /* ==========================================================================
+       APP LAYOUT (100vh Classroom Display Optimized)
+       ========================================================================== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      min-height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Navigation Bar */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--bg-surface);
+      border-bottom: var(--border-width) solid var(--border-color);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Dwell-Interactive Buttons */
+    .dwell-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      min-height: 52px;
+      min-width: 52px;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+      overflow: hidden;
+    }
+
+    .dwell-btn.active-step {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .dwell-btn.completed-step {
+      border-color: var(--success);
+    }
+
+    .dwell-btn.primary-cta {
+      background: linear-gradient(135deg, #0284C7, #2563EB);
+      border-color: #7DD3FC;
+      color: #FFFFFF;
+      font-size: 22px;
+      padding: 14px 28px;
+      min-height: 64px;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    }
+
+    body[data-theme^="hc-"] .dwell-btn.primary-cta {
+      background: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--text-main);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .dwell-btn.is-hovered,
+    .stage-card.is-hovered,
+    .option-card.is-hovered {
+      transform: scale(1.03);
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 4px var(--accent-glow), 0 12px 28px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    /* Dwell Progress Bar inside Buttons & Cards */
+    .dwell-progress-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 7px;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 0 4px 4px 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: width 0.04s linear;
+    }
+
+    .step-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--success);
+      color: #000;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    /* ==========================================================================
+       MAIN STAGE AREA
+       ========================================================================== */
+    .main-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px 18px;
+      gap: 14px;
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* Instruction Banner */
+    .instruction-banner {
+      width: 100%;
+      padding: 12px 22px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: var(--border-width) solid var(--border-color);
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .instruction-title {
+      font-size: clamp(20px, 2.2vw, 28px);
+      font-weight: 800;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .instruction-sub {
+      font-size: clamp(16px, 1.5vw, 21px);
+      font-weight: 600;
+      margin: 4px 0 0;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       LIFE CYCLE DIAGRAM (4-STAGE FLOW)
+       ========================================================================== */
+    .cycle-wrapper {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .cycle-grid {
+      display: grid;
+      grid-template-columns: 1fr 56px 1fr;
+      grid-template-rows: auto 48px auto;
+      align-items: center;
+      justify-items: center;
+      gap: 6px;
+      width: 100%;
+      max-width: calc(920px * var(--card-scale));
+      transition: max-width 0.25s ease;
+    }
+
+    /* Stage Card */
+    .stage-card {
+      position: relative;
+      width: 100%;
+      min-height: calc(175px * var(--card-scale));
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      overflow: hidden;
+    }
+
+    .stage-card.explored {
+      border-color: var(--success);
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000000;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      z-index: 4;
+    }
+
+    .explored-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success);
+      color: #000000;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 4;
+    }
+
+    .stage-art {
+      flex: 0 0 calc(148px * var(--card-scale));
+      width: calc(148px * var(--card-scale));
+      height: calc(132px * var(--card-scale));
+      border-radius: var(--radius-md);
+      background: #0F172A;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .stage-art svg,
+    .stage-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding-left: 4px;
+    }
+
+    .stage-name {
+      font-size: calc(22px * max(0.95, min(1.25, var(--card-scale))));
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .stage-subname {
+      font-size: calc(17px * max(0.95, min(1.2, var(--card-scale))));
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .stage-sound-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 2px solid var(--border-color);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Missing Slot in Quiz Mode */
+    .stage-card.missing-slot {
+      border-style: dashed;
+      border-width: max(4px, var(--border-width));
+      border-color: var(--warning);
+      background: rgba(250, 204, 21, 0.08);
+      justify-content: center;
+      text-align: center;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .missing-qmark {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 4px dashed var(--warning);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 900;
+      color: var(--warning);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .missing-label {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--warning);
+    }
+
+    /* Directional Arrows between Stages */
+    .cycle-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      filter: drop-shadow(0 0 6px var(--accent-glow));
+    }
+
+    .cycle-arrow svg {
+      width: 44px;
+      height: 44px;
+    }
+
+    /* ==========================================================================
+       QUIZ OPTIONS SECTION (2 LARGE CARDS)
+       ========================================================================== */
+    .quiz-options-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .options-prompt {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      width: 100%;
+      max-width: calc(960px * var(--card-scale));
+    }
+
+    .option-card {
+      position: relative;
+      flex: 1 1 320px;
+      max-width: calc(440px * var(--card-scale));
+      min-height: calc(145px * var(--card-scale));
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+      overflow: hidden;
+    }
+
+    .option-card.wrong-shake {
+      animation: gentleShake 0.45s ease;
+      border-color: var(--danger) !important;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    /* ==========================================================================
+       2-SECOND IDLE SHINING HINT ANIMATIONS
+       ========================================================================== */
+    .shining-hint {
+      border-color: #FFF7B0 !important;
+      box-shadow:
+        0 0 0 5px rgba(255, 230, 0, 0.85),
+        0 0 28px 8px rgba(255, 240, 120, 0.75),
+        0 0 54px 14px rgba(255, 215, 0, 0.45) !important;
+      animation: goldenPulse 1.25s ease-in-out infinite;
+    }
+
+    .shining-hint::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.15) 35%,
+        rgba(255, 250, 190, 0.55) 50%,
+        rgba(255, 255, 255, 0.15) 65%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      animation: shimmerSweep 1.6s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    @keyframes goldenPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 0 0 4px rgba(255, 230, 0, 0.8),
+          0 0 22px 6px rgba(255, 240, 120, 0.65);
+      }
+      50% {
+        transform: scale(1.035);
+        box-shadow:
+          0 0 0 7px rgba(255, 255, 255, 0.95),
+          0 0 38px 14px rgba(255, 230, 0, 0.9);
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% { left: -80%; }
+      100% { left: 140%; }
+    }
+
+    .slot-beacon {
+      animation: slotGlow 1.3s ease-in-out infinite;
+    }
+
+    @keyframes slotGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(250, 204, 21, 0.85); }
+    }
+
+    /* Completion Burst */
+    .completion-burst {
+      animation: lockInBurst 0.65s ease-out;
+    }
+
+    @keyframes lockInBurst {
+      0% {
+        transform: scale(1.08);
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.95), 0 0 40px 16px rgba(255, 230, 0, 0.9);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 24px rgba(250, 204, 21, 0), var(--shadow-card);
+      }
+    }
+
+    /* Footer Action Row */
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-height: 68px;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       START OVERLAY & VICTORY OVERLAY
+       ========================================================================== */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(10, 14, 22, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      max-width: 780px;
+      width: 100%;
+      background: var(--bg-surface);
+      border: 4px solid var(--accent);
+      border-radius: 26px;
+      padding: 36px 32px;
+      text-align: center;
+      box-shadow: 0 0 45px var(--accent-glow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .overlay-card h1 {
+      font-size: clamp(28px, 3.6vw, 42px);
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .overlay-card p {
+      font-size: clamp(18px, 2vw, 23px);
+      margin: 0;
+      color: var(--text-muted);
+      max-width: 640px;
+    }
+
+    /* ==========================================================================
+       PERSISTENT SETTINGS MODAL
+       ========================================================================== */
+    .settings-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      background: rgba(0, 0, 0, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .settings-modal.hidden {
+      display: none;
+    }
+
+    .settings-panel {
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 4px solid var(--accent);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .settings-header h2 {
+      margin: 0;
+      font-size: 26px;
+    }
+
+    .setting-group {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      accent-color: var(--accent);
+    }
+
+    input[type="color"] {
+      width: 56px;
+      height: 44px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      background: transparent;
+      padding: 2px;
+    }
+
+    .photo-upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .photo-upload-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .photo-upload-item input[type="file"] {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 100%;
+    }
+
+    .color-swatch-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid #FFFFFF;
+      padding: 0;
+      min-width: 48px;
+      min-height: 48px;
+    }
+
+    /* ==========================================================================
+       CUSTOM EYE-GAZE CURSOR (ALWAYS ON TOP)
+       ========================================================================== */
+    #eye-cursor {
+      position: fixed;
+      top: -100px;
+      left: -100px;
+      width: 82px;
+      height: 82px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 9999;
+      transition: width 0.14s ease, height 0.14s ease;
+    }
+
+    #eye-cursor.dwelling {
+      width: 96px;
+      height: 96px;
+    }
+
+    #eye-cursor svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.85));
+    }
+
+    /* Flying Clone Card for Auto Fly-In Animation */
+    .flying-clone {
+      position: fixed;
+      z-index: 500;
+      pointer-events: none;
+      margin: 0 !important;
+      box-shadow: 0 0 36px 10px rgba(250, 204, 21, 0.75) !important;
+      border-color: #FACC15 !important;
+    }
+
+    /* Responsive Adjustments for Tablets & Smaller Screens */
+    @media (max-width: 860px) {
+      .cycle-grid {
+        grid-template-columns: 1fr 34px 1fr;
+        grid-template-rows: auto 34px auto;
+      }
+      .stage-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 12px;
+      }
+      .stage-sound-tag {
+        align-self: center;
+      }
+    }
+  </style>
+</head>
+<body data-theme="dark" data-thick-border="false" data-show-native-cursor="false">
+
+  <!-- ========================================================================
+       0. START OVERLAY (AUDIO UNLOCK SCREEN)
+       ======================================================================== -->
+  <div id="start-overlay" class="overlay-screen" role="dialog" aria-modal="true">
+    <div class="overlay-card">
+      <div style="width: 150px; height: 110px;" id="start-hero-svg"></div>
+      <h1 id="start-title">生物的生命週期：蝴蝶</h1>
+      <p id="start-desc">
+        歡迎來到無障礙眼動學習遊戲！請用眼睛游標注視圖片，聆聽發音與奇妙音效，然後完成圖片填空挑戰。
+      </p>
+      <button id="btn-start-game" class="dwell-btn primary-cta" data-dwell="true" data-action="start-game">
+        <span id="start-btn-label">👁️ 開始遊戲</span>
+        <div class="dwell-progress-bar"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VICTORY / CELEBRATION OVERLAY
+       ======================================================================== -->
+  <div id="victory-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true">
+    <div class="overlay-card">
+      <div style="font-size: 64px; line-height: 1;">🦋✨🏆</div>
+      <h1 id="victory-title">太棒了！你完成了全部挑戰！</h1>
+      <p id="victory-desc">
+        你已經完全掌握了蝴蝶的四個生命階段：卵 → 毛毛蟲 → 蛹 → 蝴蝶！
+      </p>
+      <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+        <button id="btn-play-again" class="dwell-btn primary-cta" data-dwell="true" data-action="play-again">
+          <span id="victory-replay-label">🔄 再玩一次</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+        <button id="btn-shuffle-round" class="dwell-btn" data-dwell="true" data-action="shuffle-round">
+          <span id="victory-shuffle-label">🎲 隨機再出題</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       PERSISTENT ACCESSIBILITY SETTINGS MODAL
+       ======================================================================== -->
+  <div id="settings-modal" class="settings-modal hidden" role="dialog" aria-modal="true">
+    <div class="settings-panel">
+      <div class="settings-header">
+        <h2 id="settings-title">⚙️ 無障礙設定</h2>
+        <button id="btn-close-settings" class="dwell-btn" data-dwell="true" data-action="close-settings">
+          <span id="btn-close-settings-label">✖ 關閉</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+      </div>
+
+      <!-- Dwell Time -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span id="lbl-dwell">注視時間 (Dwell Time)</span>
+          <span id="val-dwell" style="color: var(--accent);">1.5 秒</span>
+        </div>
+        <input type="range" id="input-dwell" min="0.5" max="5.0" step="0.1" value="1.5" />
+      </div>
+
+      <!-- Object Size -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span id="lbl-size">物件大小 (Object Size)</span>
+          <span id="val-size" style="color: var(--accent);">100%</span>
+        </div>
+        <input type="range" id="input-size" min="100" max="180" step="5" value="100" />
+        <div class="setting-row">
+          <button class="dwell-btn" data-dwell="true" data-size-preset="100"><span>標準 (100%)</span><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn" data-dwell="true" data-size-preset="125"><span>大 (125%)</span><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn" data-dwell="true" data-size-preset="150"><span>特大 (150%)</span><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn" data-dwell="true" data-size-preset="180"><span>超大 (180%)</span><div class="dwell-progress-bar"></div></button>
+        </div>
+      </div>
+
+      <!-- Color & Contrast Presets -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span id="lbl-contrast">顏色與對比度 (Contrast Theme)</span>
+        </div>
+        <div class="setting-row">
+          <button class="dwell-btn" data-dwell="true" data-theme-preset="dark"><span>🌙 真實自然色彩</span><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn" data-dwell="true" data-theme-preset="hc-yellow"><span>🟡 高對比：黃字黑底</span><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn" data-dwell="true" data-theme-preset="hc-blue"><span>🔵 高對比：白字深藍底</span><div class="dwell-progress-bar"></div></button>
+        </div>
+        <div class="setting-row" style="margin-top:6px;">
+          <span style="font-size:17px; font-weight:700;">邊框與高亮色：</span>
+          <button class="dwell-btn color-swatch-btn" style="background:#FFD700;" data-dwell="true" data-accent-swatch="#FFD700" aria-label="Gold"><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn color-swatch-btn" style="background:#00FFAA;" data-dwell="true" data-accent-swatch="#00FFAA" aria-label="Mint"><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn color-swatch-btn" style="background:#FF6B00;" data-dwell="true" data-accent-swatch="#FF6B00" aria-label="Orange"><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn color-swatch-btn" style="background:#00E5FF;" data-dwell="true" data-accent-swatch="#00E5FF" aria-label="Cyan"><div class="dwell-progress-bar"></div></button>
+          <button class="dwell-btn color-swatch-btn" style="background:#FF3D8B;" data-dwell="true" data-accent-swatch="#FF3D8B" aria-label="Magenta"><div class="dwell-progress-bar"></div></button>
+          <input type="color" id="input-accent-color" value="#38BDF8" aria-label="Custom Accent Color" />
+        </div>
+        <div class="setting-row" style="margin-top:6px;">
+          <button id="btn-toggle-border" class="dwell-btn" data-dwell="true" data-action="toggle-border">
+            <span>邊框加粗：關</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+          <button id="btn-toggle-native-cursor" class="dwell-btn" data-dwell="true" data-action="toggle-native-cursor">
+            <span>顯示滑鼠指標（教師輔助）：關</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Audio, Dialect & Speech Speed -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>🔊 語音與音效設定</span>
+        </div>
+        <div class="setting-row">
+          <button id="btn-dialect-hk" class="dwell-btn" data-dwell="true" data-dialect="zh-HK">
+            <span>🗣️ 廣東話 (zh-HK)</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+          <button id="btn-dialect-tw" class="dwell-btn" data-dwell="true" data-dialect="zh-TW">
+            <span>🗣️ 國語／普通話 (zh-TW)</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+        </div>
+        <div class="setting-label" style="margin-top:6px;">
+          <span>語音速度 (Speech Speed)</span>
+          <span id="val-rate" style="color: var(--accent);">0.9x</span>
+        </div>
+        <input type="range" id="input-rate" min="0.6" max="1.3" step="0.1" value="0.9" />
+        <div class="setting-row" style="margin-top:6px;">
+          <button id="btn-toggle-sfx" class="dwell-btn" data-dwell="true" data-action="toggle-sfx">
+            <span>🎵 奇妙音效：開</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+          <button id="btn-toggle-hints" class="dwell-btn" data-dwell="true" data-action="toggle-hints">
+            <span>💡 2秒發光與語音提示：開</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Custom Real Photos Uploader -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>📷 自訂真實圖片（教師選用）</span>
+          <button id="btn-reset-photos" class="dwell-btn" style="min-height:40px; padding:6px 12px; font-size:15px;" data-dwell="true" data-action="reset-photos">
+            <span>恢復預設</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+        </div>
+        <div class="photo-upload-grid">
+          <div class="photo-upload-item">
+            <label>1. 卵 (Egg)</label>
+            <input type="file" accept="image/*" data-photo-stage="egg" />
+          </div>
+          <div class="photo-upload-item">
+            <label>2. 毛毛蟲 (Caterpillar)</label>
+            <input type="file" accept="image/*" data-photo-stage="caterpillar" />
+          </div>
+          <div class="photo-upload-item">
+            <label>3. 蛹 (Pupa)</label>
+            <input type="file" accept="image/*" data-photo-stage="pupa" />
+          </div>
+          <div class="photo-upload-item">
+            <label>4. 蝴蝶 (Adult)</label>
+            <input type="file" accept="image/*" data-photo-stage="adult" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN APPLICATION SHELL
+       ======================================================================== -->
+  <div id="app">
+    <!-- Top Step-Navigation Bar -->
+    <header class="top-nav">
+      <nav class="nav-steps" id="nav-steps" aria-label="遊戲步驟"></nav>
+      <div class="nav-tools">
+        <button id="btn-replay" class="dwell-btn" data-dwell="true" data-action="replay-audio">
+          <span id="replay-label">🔊 重播語音</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+        <button id="btn-lang" class="dwell-btn" data-dwell="true" data-action="cycle-lang">
+          <span id="lang-label">🌐 繁體中文</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+        <button id="btn-settings" class="dwell-btn" data-dwell="true" data-action="open-settings">
+          <span id="settings-label">⚙️ 設定</span>
+          <div class="dwell-progress-bar"></div>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="main-stage">
+      <section class="instruction-banner" aria-live="polite">
+        <h1 class="instruction-title" id="instruction-title"></h1>
+        <p class="instruction-sub" id="instruction-sub"></p>
+      </section>
+
+      <section class="cycle-wrapper">
+        <div class="cycle-grid" id="cycle-grid"></div>
+      </section>
+
+      <section class="quiz-options-section" id="quiz-options-section" style="display: none;">
+        <p class="options-prompt" id="options-prompt"></p>
+        <div class="options-row" id="options-row"></div>
+      </section>
+
+      <div class="footer-actions" id="footer-actions"></div>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       CUSTOM EYE-GAZE SVG CURSOR WITH RADIAL PROGRESS RING
+       ======================================================================== -->
+  <div id="eye-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <!-- Outer background track -->
+      <circle cx="50" cy="50" r="44" fill="rgba(15,23,42,0.45)" stroke="rgba(255,255,255,0.28)" stroke-width="6" />
+      <!-- Radial dwell progress ring -->
+      <circle id="cursor-ring" cx="50" cy="50" r="44" fill="none" stroke="#38BDF8" stroke-width="7"
+              stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46"
+              transform="rotate(-90 50 50)" />
+      <!-- High-visibility Eye Shape -->
+      <path id="cursor-eye-sclera" d="M 16 50 Q 50 20 84 50 Q 50 80 16 50 Z"
+            fill="#FFFFFF" stroke="#0F172A" stroke-width="4" />
+      <!-- Iris -->
+      <circle id="cursor-eye-iris" cx="50" cy="50" r="14" fill="#0284C7" stroke="#0F172A" stroke-width="2.5" />
+      <!-- Pupil -->
+      <circle cx="50" cy="50" r="6.5" fill="#000000" />
+      <!-- Catchlight glint -->
+      <circle cx="45" cy="45" r="3" fill="#FFFFFF" />
+    </svg>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. REALISTIC NATURAL-HISTORY SVG ILLUSTRATIONS (REALISTIC_SVGS)
+       ========================================================================== */
+    const REALISTIC_SVGS = {
+      egg: `
+        <svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyBgEgg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1E3A2F"/>
+              <stop offset="100%" stop-color="#0F1F18"/>
+            </linearGradient>
+            <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#65A30D"/>
+              <stop offset="55%" stop-color="#3F6212"/>
+              <stop offset="100%" stop-color="#1A2E05"/>
+            </linearGradient>
+            <radialGradient id="pearlEgg" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#FFFBEB"/>
+              <stop offset="45%" stop-color="#FDE68A"/>
+              <stop offset="85%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#92400E"/>
+            </radialGradient>
+          </defs>
+          <rect width="240" height="200" fill="url(#skyBgEgg)"/>
+          <!-- Rich Botanical Leaf -->
+          <path d="M 18 158 Q 52 38 214 34 Q 186 156 18 158 Z" fill="url(#leafGrad)" stroke="#84CC16" stroke-width="2.5"/>
+          <!-- Leaf Midrib & Veins -->
+          <path d="M 18 158 Q 112 96 214 34" fill="none" stroke="#BEF264" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 68 124 Q 82 88 106 72 M 108 100 Q 124 68 148 54 M 96 108 Q 128 118 154 114 M 136 82 Q 162 88 182 84"
+                fill="none" stroke="#A3E635" stroke-width="1.8" opacity="0.7"/>
+          <!-- Dewdrop -->
+          <ellipse cx="52" cy="116" rx="7" ry="5" fill="rgba(224,242,254,0.65)"/>
+          <circle cx="50" cy="114" r="1.8" fill="#FFFFFF"/>
+          <!-- Cluster of Textured Butterfly Eggs -->
+          <g>
+            <ellipse cx="118" cy="92" rx="13" ry="15" fill="url(#pearlEgg)" stroke="#78350F" stroke-width="1.5"/>
+            <ellipse cx="142" cy="84" rx="12" ry="14" fill="url(#pearlEgg)" stroke="#78350F" stroke-width="1.5"/>
+            <ellipse cx="136" cy="108" rx="13" ry="15" fill="url(#pearlEgg)" stroke="#78350F" stroke-width="1.5"/>
+            <ellipse cx="112" cy="115" rx="11" ry="13" fill="url(#pearlEgg)" stroke="#78350F" stroke-width="1.5"/>
+            <ellipse cx="158" cy="98" rx="11" ry="13" fill="url(#pearlEgg)" stroke="#78350F" stroke-width="1.5"/>
+            <!-- Specular highlights on eggs -->
+            <circle cx="114" cy="86" r="3" fill="#FFFFFF" opacity="0.9"/>
+            <circle cx="138" cy="78" r="2.8" fill="#FFFFFF" opacity="0.9"/>
+            <circle cx="132" cy="102" r="3" fill="#FFFFFF" opacity="0.9"/>
+            <circle cx="108" cy="110" r="2.5" fill="#FFFFFF" opacity="0.85"/>
+            <circle cx="154" cy="93" r="2.5" fill="#FFFFFF" opacity="0.85"/>
+          </g>
+        </svg>
+      `,
+      caterpillar: `
+        <svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgCat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#172554"/>
+              <stop offset="100%" stop-color="#0F172A"/>
+            </linearGradient>
+            <linearGradient id="twigCat" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4D7C0F"/>
+              <stop offset="100%" stop-color="#365314"/>
+            </linearGradient>
+            <radialGradient id="catSeg" cx="40%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="50%" stop-color="#84CC16"/>
+              <stop offset="100%" stop-color="#15803D"/>
+            </radialGradient>
+          </defs>
+          <rect width="240" height="200" fill="url(#bgCat)"/>
+          <!-- Leaf Stem / Branch -->
+          <path d="M 10 154 Q 120 132 230 148 L 230 168 Q 120 152 10 174 Z" fill="url(#twigCat)"/>
+          <!-- Prolegs -->
+          <g fill="#3F6212" stroke="#1A2E05" stroke-width="1.5">
+            <rect x="64" y="128" width="9" height="16" rx="4"/>
+            <rect x="86" y="124" width="9" height="16" rx="4"/>
+            <rect x="108" y="122" width="9" height="16" rx="4"/>
+            <rect x="130" y="122" width="9" height="16" rx="4"/>
+            <rect x="158" y="125" width="7" height="14" rx="3"/>
+            <rect x="172" y="127" width="7" height="14" rx="3"/>
+          </g>
+          <!-- Segmented Monarch-Style Caterpillar Body -->
+          <g stroke="#14532D" stroke-width="2">
+            <circle cx="48" cy="116" r="18" fill="url(#catSeg)"/>
+            <circle cx="70" cy="108" r="21" fill="url(#catSeg)"/>
+            <circle cx="94" cy="103" r="23" fill="url(#catSeg)"/>
+            <circle cx="118" cy="101" r="24" fill="url(#catSeg)"/>
+            <circle cx="142" cy="103" r="23" fill="url(#catSeg)"/>
+            <circle cx="164" cy="107" r="21" fill="url(#catSeg)"/>
+            <!-- Head -->
+            <circle cx="186" cy="111" r="18" fill="#FACC15" stroke="#713F12" stroke-width="2"/>
+          </g>
+          <!-- Natural Stripes -->
+          <path d="M 70 88 Q 74 108 70 128 M 94 81 Q 98 103 94 125 M 118 78 Q 122 101 118 124 M 142 81 Q 146 103 142 125 M 164 87 Q 168 107 164 127"
+                fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Tentacles & Eye -->
+          <path d="M 192 95 Q 204 74 214 70 M 184 94 Q 190 74 198 68" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 42 102 Q 30 86 22 84" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="194" cy="108" r="4" fill="#0F172A"/>
+          <circle cx="195" cy="107" r="1.4" fill="#FFFFFF"/>
+        </svg>
+      `,
+      pupa: `
+        <svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgPupa" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1E293B"/>
+              <stop offset="100%" stop-color="#090D16"/>
+            </linearGradient>
+            <linearGradient id="branchWood" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#78350F"/>
+              <stop offset="50%" stop-color="#92400E"/>
+              <stop offset="100%" stop-color="#451A03"/>
+            </linearGradient>
+            <radialGradient id="jadeChrysalis" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#A7F3D0"/>
+              <stop offset="45%" stop-color="#10B981"/>
+              <stop offset="85%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#064E3B"/>
+            </radialGradient>
+          </defs>
+          <rect width="240" height="200" fill="url(#bgPupa)"/>
+          <!-- Woody Branch -->
+          <path d="M 14 34 Q 120 46 226 26 L 226 42 Q 120 62 14 50 Z" fill="url(#branchWood)"/>
+          <!-- Silk Pad & Cremaster -->
+          <ellipse cx="120" cy="49" rx="10" ry="4" fill="#F8FAFC"/>
+          <path d="M 120 49 L 120 62" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+          <!-- Jade-Green Monarch Chrysalis -->
+          <path d="M 120 60 C 144 62, 154 88, 150 116 C 147 142, 136 168, 120 176 C 104 168, 93 142, 90 116 C 86 88, 96 62, 120 60 Z"
+                fill="url(#jadeChrysalis)" stroke="#065F46" stroke-width="2.5"/>
+          <!-- Metallic Gold Crown Dots (Characteristic Monarch Pupa) -->
+          <path d="M 94 102 Q 120 110 146 102" fill="none" stroke="#FDE047" stroke-width="3.5" stroke-dasharray="3 4" stroke-linecap="round"/>
+          <circle cx="106" cy="76" r="2.6" fill="#FACC15"/>
+          <circle cx="134" cy="76" r="2.6" fill="#FACC15"/>
+          <circle cx="120" cy="82" r="2.4" fill="#FEF08A"/>
+          <!-- Glossy Highlight -->
+          <path d="M 103 74 Q 98 106 104 142" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `,
+      adult: `
+        <svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgAdult" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0B1120"/>
+              <stop offset="100%" stop-color="#111827"/>
+            </linearGradient>
+            <radialGradient id="wingVibrant" cx="50%" cy="48%" r="62%">
+              <stop offset="0%" stop-color="#FEF9C3"/>
+              <stop offset="32%" stop-color="#FACC15"/>
+              <stop offset="72%" stop-color="#FF8A00"/>
+              <stop offset="100%" stop-color="#F97316"/>
+            </radialGradient>
+          </defs>
+          <rect width="240" height="200" fill="url(#bgAdult)"/>
+          <!-- High-Contrast Outer Luminous Rim for Clear Figure-Ground Separation -->
+          <g fill="none" stroke="#FFFBEB" stroke-width="11" stroke-linejoin="round">
+            <path d="M 116 96 C 82 38, 20 26, 16 64 C 12 96, 54 114, 114 108 Z"/>
+            <path d="M 114 110 C 72 112, 30 135, 45 165 C 60 188, 102 166, 116 126 Z"/>
+            <path d="M 124 96 C 158 38, 220 26, 224 64 C 228 96, 186 114, 126 108 Z"/>
+            <path d="M 126 110 C 168 112, 210 135, 195 165 C 180 188, 138 166, 124 126 Z"/>
+          </g>
+          <!-- Left Forewing & Hindwing -->
+          <path d="M 116 96 C 82 38, 20 26, 16 64 C 12 96, 54 114, 114 108 Z" fill="url(#wingVibrant)" stroke="#090D16" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M 114 110 C 72 112, 30 135, 45 165 C 60 188, 102 166, 116 126 Z" fill="url(#wingVibrant)" stroke="#090D16" stroke-width="6.5" stroke-linejoin="round"/>
+          <!-- Right Forewing & Hindwing -->
+          <path d="M 124 96 C 158 38, 220 26, 224 64 C 228 96, 186 114, 126 108 Z" fill="url(#wingVibrant)" stroke="#090D16" stroke-width="6.5" stroke-linejoin="round"/>
+          <path d="M 126 110 C 168 112, 210 135, 195 165 C 180 188, 138 166, 124 126 Z" fill="url(#wingVibrant)" stroke="#090D16" stroke-width="6.5" stroke-linejoin="round"/>
+          <!-- Bold Monarch Wing Veins -->
+          <g stroke="#090D16" stroke-width="3.2" stroke-linecap="round">
+            <path d="M 114 98 L 38 54 M 112 102 L 28 80 M 112 105 L 52 102"/>
+            <path d="M 112 114 L 54 146 M 114 118 L 76 168"/>
+            <path d="M 126 98 L 202 54 M 128 102 L 212 80 M 128 105 L 188 102"/>
+            <path d="M 128 114 L 186 146 M 126 118 L 164 168"/>
+          </g>
+          <!-- Bright Apical & Marginal Spots for High Observability -->
+          <g fill="#FFFFFF">
+            <ellipse cx="38" cy="48" rx="4.5" ry="3" fill="#FEF9C3"/>
+            <ellipse cx="202" cy="48" rx="4.5" ry="3" fill="#FEF9C3"/>
+            <circle cx="24" cy="54" r="2.8"/><circle cx="20" cy="68" r="2.8"/><circle cx="24" cy="82" r="2.6"/>
+            <circle cx="216" cy="54" r="2.8"/><circle cx="220" cy="68" r="2.8"/><circle cx="216" cy="82" r="2.6"/>
+            <circle cx="46" cy="154" r="2.6"/><circle cx="62" cy="170" r="2.6"/>
+            <circle cx="194" cy="154" r="2.6"/><circle cx="178" cy="170" r="2.6"/>
+          </g>
+          <!-- Outlined Antennae, Thorax & Head -->
+          <path d="M 117 78 Q 105 55 95 52 M 123 78 Q 135 55 145 52" fill="none" stroke="#FFFBEB" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 117 78 Q 105 55 95 52 M 123 78 Q 135 55 145 52" fill="none" stroke="#090D16" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="95" cy="52" r="2.8" fill="#FACC15" stroke="#FFFBEB" stroke-width="1.2"/>
+          <circle cx="145" cy="52" r="2.8" fill="#FACC15" stroke="#FFFBEB" stroke-width="1.2"/>
+          <ellipse cx="120" cy="113" rx="6.5" ry="27" fill="#090D16" stroke="#FFFBEB" stroke-width="2.4"/>
+          <circle cx="120" cy="82" r="6.5" fill="#090D16" stroke="#FFFBEB" stroke-width="2.4"/>
+          <circle cx="120" cy="104" r="1.6" fill="#FFFFFF"/>
+          <circle cx="120" cy="114" r="1.6" fill="#FFFFFF"/>
+          <circle cx="117.5" cy="81" r="1.6" fill="#FEF08A"/>
+          <circle cx="122.5" cy="81" r="1.6" fill="#FEF08A"/>
+        </svg>
+      `
+    };
+
+    /* ==========================================================================
+       2. STAGE DATA & TRADITIONAL CHINESE / BILINGUAL CONTENT
+       ========================================================================== */
+    const STAGES = [
+      {
+        id: 'egg',
+        num: 1,
+        zh: '卵',
+        zhShort: '卵',
+        en: 'Egg',
+        sfxLabelZh: '啵啵泡泡音',
+        sfxLabelEn: 'Bubble Boing-Pop',
+        factZh: '卵：蝴蝶媽媽在葉子上產下小小的卵。',
+        factEn: 'Egg: A butterfly lays tiny pearlescent eggs on a leaf.'
+      },
+      {
+        id: 'caterpillar',
+        num: 2,
+        zh: '毛毛蟲',
+        zhShort: '毛毛蟲',
+        en: 'Caterpillar',
+        sfxLabelZh: '咔嚓嚼嚼音',
+        sfxLabelEn: 'Munch-Crunch',
+        factZh: '毛毛蟲：幼蟲從卵裡孵出來，大口大口吃葉子長大！',
+        factEn: 'Caterpillar: It hatches from the egg and munches on leaves to grow!'
+      },
+      {
+        id: 'pupa',
+        num: 3,
+        zh: '蛹',
+        zhShort: '蛹',
+        en: 'Pupa',
+        sfxLabelZh: '神秘蛻變音',
+        sfxLabelEn: 'Sci-Fi Shimmer',
+        factZh: '蛹：毛毛蟲變成綠色的蛹，在裡面安靜地蛻變。',
+        factEn: 'Pupa: The caterpillar forms a jade-green chrysalis and transforms inside.'
+      },
+      {
+        id: 'adult',
+        num: 4,
+        zh: '蝴蝶',
+        zhShort: '蝴蝶',
+        en: 'Adult Butterfly',
+        sfxLabelZh: '呼呼飛舞音',
+        sfxLabelEn: 'Flutter Sparkle',
+        factZh: '蝴蝶：美麗的蝴蝶破蛹而出，展翅飛翔！',
+        factEn: 'Adult Butterfly: The monarch emerges and spreads its wings to fly!'
+      }
+    ];
+
+    /* ==========================================================================
+       3. APPLICATION STATE & PERSISTENT SETTINGS
+       ========================================================================== */
+    const DEFAULT_SETTINGS = {
+      dwellTime: 1.5,
+      scalePercent: 100,
+      theme: 'dark',
+      customAccent: '#38BDF8',
+      thickBorder: false,
+      showNativeCursor: false,
+      sfxEnabled: true,
+      hintsEnabled: true,
+      lang: 'zh',       // 'zh' (繁體中文 default) | 'bilingual' (中英雙語) | 'en' (English)
+      dialect: 'zh-HK', // 'zh-HK' (廣東話 default) | 'zh-TW' (國語/普通話)
+      speechRate: 0.9
+    };
+
+    let settings = loadSettings();
+    let customPhotos = {}; // stageId -> dataURL
+
+    const state = {
+      started: false,
+      currentStep: 1, // 1 = Learn, 2..5 = Quiz
+      quizOrder: [0, 1, 2, 3], // Stage indices for Steps 2..5
+      exploredStages: new Set(),
+      completedSteps: new Set(),
+      quizAnswered: false,
+      quizOptions: [],
+      isAnimatingFlyIn: false,
+      settingsOpen: false,
+      victoryOpen: false
+    };
+
+    // Idle 2-Second Hint Tracking
+    let lastInteractionTime = performance.now();
+    let hintVisualActive = false;
+    let lastAudioHintTime = 0;
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem('butterfly_eyegaze_settings_hant_v1');
+        if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...DEFAULT_SETTINGS };
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem('butterfly_eyegaze_settings_hant_v1', JSON.stringify(settings));
+      } catch (e) {}
+    }
+
+    function applySettingsToDOM() {
+      document.body.setAttribute('data-theme', settings.theme);
+      document.body.setAttribute('data-thick-border', settings.thickBorder ? 'true' : 'false');
+      document.body.setAttribute('data-show-native-cursor', settings.showNativeCursor ? 'true' : 'false');
+      document.documentElement.style.setProperty('--card-scale', (settings.scalePercent / 100).toFixed(2));
+      if (settings.theme === 'dark') {
+        document.documentElement.style.setProperty('--accent', settings.customAccent);
+      } else {
+        document.documentElement.style.removeProperty('--accent');
+      }
+
+      // Sync settings modal inputs
+      document.getElementById('input-dwell').value = settings.dwellTime;
+      document.getElementById('val-dwell').textContent = settings.dwellTime.toFixed(1) + ' ' + t('秒', 's');
+      document.getElementById('input-size').value = settings.scalePercent;
+      document.getElementById('val-size').textContent = settings.scalePercent + '%';
+      document.getElementById('input-accent-color').value = settings.customAccent;
+      document.getElementById('input-rate').value = settings.speechRate;
+      document.getElementById('val-rate').textContent = settings.speechRate.toFixed(1) + 'x';
+
+      document.getElementById('btn-toggle-border').querySelector('span').textContent =
+        t(`邊框加粗：${settings.thickBorder ? '開' : '關'}`, `Thick Borders: ${settings.thickBorder ? 'ON' : 'OFF'}`);
+      document.getElementById('btn-toggle-native-cursor').querySelector('span').textContent =
+        t(`顯示滑鼠指標（教師輔助）：${settings.showNativeCursor ? '開' : '關'}`, `Show Native Cursor: ${settings.showNativeCursor ? 'ON' : 'OFF'}`);
+      document.getElementById('btn-toggle-sfx').querySelector('span').textContent =
+        '🎵 ' + t(`奇妙音效：${settings.sfxEnabled ? '開' : '關'}`, `Weird SFX: ${settings.sfxEnabled ? 'ON' : 'OFF'}`);
+      document.getElementById('btn-toggle-hints').querySelector('span').textContent =
+        '💡 ' + t(`2秒發光與語音提示：${settings.hintsEnabled ? '開' : '關'}`, `2s Idle Hints: ${settings.hintsEnabled ? 'ON' : 'OFF'}`);
+
+      // Highlight active dialect button
+      document.getElementById('btn-dialect-hk').classList.toggle('active-step', settings.dialect === 'zh-HK');
+      document.getElementById('btn-dialect-tw').classList.toggle('active-step', settings.dialect === 'zh-TW');
+    }
+
+    /* ==========================================================================
+       4. WEB AUDIO API QUIRKY SOUND EFFECTS SYNTHESIZER (DURING INTERSECTION)
+       ========================================================================== */
+    let audioCtx = null;
+    let activeSfxNodes = [];
+    let activeSfxTimer = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function stopIntersectionSFX() {
+      if (activeSfxTimer) {
+        clearInterval(activeSfxTimer);
+        activeSfxTimer = null;
+      }
+      if (activeSfxNodes.length > 0 && audioCtx) {
+        const now = audioCtx.currentTime;
+        activeSfxNodes.forEach(({ osc, gain }) => {
+          try {
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+            osc.stop(now + 0.03);
+          } catch (e) {}
+        });
+      }
+      activeSfxNodes = [];
+    }
+
+    function registerSfxNode(osc, gain) {
+      activeSfxNodes.push({ osc, gain });
+      osc.onended = () => {
+        activeSfxNodes = activeSfxNodes.filter(item => item.osc !== osc);
+      };
+    }
+
+    function playStageWeirdBurst(stageId) {
+      if (!settings.sfxEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (stageId === 'egg') {
+        // Quirky Bubble Boing-Pop ("啵啵泡泡音")
+        const freqs = [340, 520, 780];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const t0 = now + idx * 0.09;
+          osc.frequency.setValueAtTime(f * 0.65, t0);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.65, t0 + 0.11);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.24, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          registerSfxNode(osc, gain);
+          osc.start(t0);
+          osc.stop(t0 + 0.15);
+        });
+      } else if (stageId === 'caterpillar') {
+        // Playful Munch-Crunch ("咔嚓嚼嚼音")
+        [0, 0.16, 0.32].forEach((offset) => {
+          const t0 = now + offset;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, t0);
+          osc.frequency.exponentialRampToValueAtTime(95, t0 + 0.11);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.28, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          registerSfxNode(osc, gain);
+          osc.start(t0);
+          osc.stop(t0 + 0.13);
+        });
+      } else if (stageId === 'pupa') {
+        // Mystical Sci-Fi Metamorphosis Shimmer ("神秘蛻變音")
+        const notes = [440, 554.37, 659.25, 880, 1108.73];
+        notes.forEach((freq, idx) => {
+          const t0 = now + idx * 0.065;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          osc.frequency.linearRampToValueAtTime(freq * 1.04, t0 + 0.24);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.16, t0 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          registerSfxNode(osc, gain);
+          osc.start(t0);
+          osc.stop(t0 + 0.3);
+        });
+      } else if (stageId === 'adult') {
+        // Airy Wing-Flutter + Sparkle Harp ("呼呼飛舞音")
+        const flutterNotes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        flutterNotes.forEach((freq, idx) => {
+          const t0 = now + idx * 0.06;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.2, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          registerSfxNode(osc, gain);
+          osc.start(t0);
+          osc.stop(t0 + 0.34);
+        });
+      }
+    }
+
+    function playButtonDwellHum(durationSec) {
+      if (!settings.sfxEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + Math.max(0.2, durationSec));
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+      gain.gain.setValueAtTime(0.11, now + Math.max(0.05, durationSec - 0.03));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      registerSfxNode(osc, gain);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    }
+
+    function startIntersectionSFX(el) {
+      stopIntersectionSFX();
+      if (!settings.sfxEnabled || !el) return;
+
+      const stageId = el.getAttribute('data-stage');
+      if (stageId) {
+        // Play the stage's quirky sound effect continuously while intersecting
+        playStageWeirdBurst(stageId);
+        activeSfxTimer = setInterval(() => {
+          if (currentHoverEl === el && dwellTriggeredForEl !== el) {
+            playStageWeirdBurst(stageId);
+          } else {
+            stopIntersectionSFX();
+          }
+        }, 560);
+      } else {
+        // Gentle rising tone while intersecting UI buttons
+        playButtonDwellHum(settings.dwellTime);
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    /* ==========================================================================
+       5. SPEECH SYNTHESIS (TTS) — TRADITIONAL CHINESE (zh-HK / zh-TW) & ENGLISH
+       ========================================================================== */
+    let speechSeqId = 0;
+
+    function pickBestVoice(preferredLang) {
+      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      if (!voices || voices.length === 0) return null;
+      const lower = preferredLang.toLowerCase();
+      // Exact match first
+      let match = voices.find(v => v.lang.toLowerCase() === lower);
+      if (match) return match;
+      // Fallback for Chinese dialects (zh-HK -> zh-TW -> any zh)
+      if (lower.startsWith('zh')) {
+        match = voices.find(v => v.lang.toLowerCase().includes('hk')) ||
+                voices.find(v => v.lang.toLowerCase().includes('tw')) ||
+                voices.find(v => v.lang.toLowerCase().startsWith('zh'));
+        if (match) return match;
+      }
+      // Prefix match
+      return voices.find(v => v.lang.toLowerCase().startsWith(lower.slice(0, 2))) || null;
+    }
+
+    function speakText(zhText, enText) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const mySeq = ++speechSeqId;
+
+      const speakOne = (text, lang, onEnd) => {
+        if (!text || mySeq !== speechSeqId) return;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        const chosenVoice = pickBestVoice(lang);
+        if (chosenVoice) utter.voice = chosenVoice;
+        utter.rate = settings.speechRate;
+        utter.pitch = 1.02;
+        if (onEnd) {
+          utter.onend = () => {
+            if (mySeq === speechSeqId) onEnd();
+          };
+        }
+        window.speechSynthesis.speak(utter);
+      };
+
+      if (settings.lang === 'zh') {
+        speakOne(zhText, settings.dialect);
+      } else if (settings.lang === 'en') {
+        speakOne(enText, 'en-US');
+      } else {
+        speakOne(zhText, settings.dialect, () => {
+          speakOne(enText, 'en-US');
+        });
+      }
+    }
+
+    /* ==========================================================================
+       6. BILINGUAL TEXT HELPER
+       ========================================================================== */
+    function t(zh, en) {
+      if (settings.lang === 'zh') return zh;
+      if (settings.lang === 'en') return en;
+      return `${zh} / ${en}`;
+    }
+
+    function getStageGraphicHTML(stageId) {
+      if (customPhotos[stageId]) {
+        return `<img src="${customPhotos[stageId]}" alt="${stageId}" />`;
+      }
+      return REALISTIC_SVGS[stageId];
+    }
+
+    /* ==========================================================================
+       7. RENDERING UI (NAV, PAGE 1 LEARN, PAGES 2-5 QUIZ)
+       ========================================================================== */
+    function renderTopNav() {
+      const navSteps = document.getElementById('nav-steps');
+      const stepLabels = [
+        { step: 1, zh: '第 1 步：認識生命週期', en: 'Step 1: Learn' },
+        { step: 2, zh: '第 2 步：填空題 1', en: 'Step 2: Quiz 1' },
+        { step: 3, zh: '第 3 步：填空題 2', en: 'Step 3: Quiz 2' },
+        { step: 4, zh: '第 4 步：填空題 3', en: 'Step 4: Quiz 3' },
+        { step: 5, zh: '第 5 步：填空題 4', en: 'Step 5: Quiz 4' }
+      ];
+
+      navSteps.innerHTML = stepLabels.map(item => {
+        const isActive = state.currentStep === item.step;
+        const isDone = state.completedSteps.has(item.step);
+        return `
+          <button class="dwell-btn ${isActive ? 'active-step' : ''} ${isDone ? 'completed-step' : ''}"
+                  data-dwell="true" data-action="goto-step" data-step="${item.step}">
+            <span>${t(item.zh, item.en)}</span>
+            ${isDone ? '<span class="step-check">✓</span>' : ''}
+            <div class="dwell-progress-bar"></div>
+          </button>
+        `;
+      }).join('');
+
+      const langText = settings.lang === 'zh' ? '🌐 繁體中文' : (settings.lang === 'bilingual' ? '🌐 中英雙語' : '🌐 English');
+      document.getElementById('lang-label').textContent = langText;
+      document.getElementById('replay-label').textContent = '🔊 ' + t('重播語音', 'Replay');
+      document.getElementById('settings-label').textContent = '⚙️ ' + t('設定', 'Settings');
+    }
+
+    function buildArrowSVG(direction) {
+      const rot = { right: 0, down: 90, left: 180, up: 270 }[direction] || 0;
+      return `
+        <div class="cycle-arrow" aria-hidden="true">
+          <svg viewBox="0 0 48 48" style="transform: rotate(${rot}deg);">
+            <path d="M 6 24 L 34 24 M 24 12 L 38 24 L 24 36"
+                  fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    function buildStageCardHTML(stage, isLearnPage) {
+      const isExplored = state.exploredStages.has(stage.id);
+      const sfxTag = t(stage.sfxLabelZh, stage.sfxLabelEn);
+      return `
+        <div class="stage-card ${isExplored && isLearnPage ? 'explored' : ''}"
+             id="stage-card-${stage.id}"
+             ${isLearnPage ? `data-dwell="true" data-action="learn-stage" data-stage="${stage.id}"` : ''}>
+          <div class="stage-badge">${stage.num}</div>
+          ${isExplored && isLearnPage ? `<div class="explored-badge">✓ ${t('已學習', 'Explored')}</div>` : ''}
+          <div class="stage-art">${getStageGraphicHTML(stage.id)}</div>
+          <div class="stage-info">
+            <h2 class="stage-name">${settings.lang === 'en' ? stage.en : stage.zh}</h2>
+            ${settings.lang === 'bilingual' ? `<p class="stage-subname">${stage.en}</p>` : ''}
+            ${isLearnPage ? `<div class="stage-sound-tag">🔊 ${sfxTag}</div>` : ''}
+          </div>
+          ${isLearnPage ? '<div class="dwell-progress-bar"></div>' : ''}
+        </div>
+      `;
+    }
+
+    function buildMissingSlotHTML(missingStage) {
+      return `
+        <div class="stage-card missing-slot" id="missing-slot" data-missing-stage="${missingStage.id}">
+          <div class="stage-badge">${missingStage.num}</div>
+          <div class="missing-qmark">？</div>
+          <div class="missing-label">${t('缺少哪個階段？', 'Missing Stage')}</div>
+        </div>
+      `;
+    }
+
+    function renderCurrentStep(speakOnEntry = true) {
+      stopIntersectionSFX();
+      resetIdleTimer();
+      renderTopNav();
+
+      const titleEl = document.getElementById('instruction-title');
+      const subEl = document.getElementById('instruction-sub');
+      const cycleGrid = document.getElementById('cycle-grid');
+      const quizSection = document.getElementById('quiz-options-section');
+      const footerActions = document.getElementById('footer-actions');
+
+      if (state.currentStep === 1) {
+        // PAGE 1: LEARN
+        titleEl.textContent = t('第 1 步：認識蝴蝶的生命週期', 'Step 1: Learn the Butterfly Life Cycle');
+        subEl.textContent = t(
+          '請用眼睛游標注視任意一張圖片，聽聽發音與奇妙音效！',
+          'Gaze at any stage card to hear its pronunciation and quirky sound effect!'
+        );
+
+        cycleGrid.innerHTML = `
+          ${buildStageCardHTML(STAGES[0], true)}
+          ${buildArrowSVG('right')}
+          ${buildStageCardHTML(STAGES[1], true)}
+          ${buildArrowSVG('up')}
+          <div></div>
+          ${buildArrowSVG('down')}
+          ${buildStageCardHTML(STAGES[3], true)}
+          ${buildArrowSVG('left')}
+          ${buildStageCardHTML(STAGES[2], true)}
+        `;
+
+        const allExplored = state.exploredStages.size === 4;
+        quizSection.style.display = 'none';
+        footerActions.innerHTML = `
+          <button class="dwell-btn primary-cta ${allExplored ? 'shining-hint' : ''}" data-dwell="true" data-action="goto-step" data-step="2">
+            <span>🧩 ${t('開始填空挑戰', 'Start Fill-in-the-Blank Quiz')} →</span>
+            <div class="dwell-progress-bar"></div>
+          </button>
+        `;
+
+        if (speakOnEntry && state.started) {
+          speakText(
+            '歡迎認識蝴蝶的生命週期！請用眼睛游標注視四張圖片，聽聽它們的發音和奇妙音效。',
+            'Welcome to the Butterfly Life Cycle! Gaze at each of the four cards to hear their pronunciations and quirky sounds.'
+          );
+        }
+      } else {
+        // PAGES 2 TO 5: QUIZ
+        const missingIdx = state.quizOrder[state.currentStep - 2];
+        const missingStage = STAGES[missingIdx];
+        state.quizAnswered = false;
+
+        // Pick 1 distractor from the other 3 stages
+        const others = STAGES.filter(s => s.id !== missingStage.id);
+        const distractor = others[Math.floor(Math.random() * others.length)];
+        state.quizOptions = Math.random() < 0.5 ? [missingStage, distractor] : [distractor, missingStage];
+
+        titleEl.textContent = t(
+          `第 ${state.currentStep} 步：圖片填空挑戰（第 ${missingStage.num} 階段）`,
+          `Step ${state.currentStep}: Fill in the Blank (Stage ${missingStage.num})`
+        );
+        subEl.textContent = t(
+          '請看看蝴蝶的生命週期，缺少了哪一個階段？請用眼睛游標注視正確的圖片！',
+          `Which stage is missing in position ${missingStage.num}? Gaze at the correct picture below!`
+        );
+
+        const renderSlotOrStage = (idx) => {
+          return idx === missingIdx ? buildMissingSlotHTML(missingStage) : buildStageCardHTML(STAGES[idx], false);
+        };
+
+        cycleGrid.innerHTML = `
+          ${renderSlotOrStage(0)}
+          ${buildArrowSVG('right')}
+          ${renderSlotOrStage(1)}
+          ${buildArrowSVG('up')}
+          <div></div>
+          ${buildArrowSVG('down')}
+          ${renderSlotOrStage(3)}
+          ${buildArrowSVG('left')}
+          ${renderSlotOrStage(2)}
+        `;
+
+        quizSection.style.display = 'flex';
+        document.getElementById('options-prompt').textContent =
+          '👁️ ' + t('用眼睛游標注視正確選項，卡片會自動飛入空缺：', 'Gaze at the correct card — it will fly into the blank automatically:');
+
+        const optionsRow = document.getElementById('options-row');
+        optionsRow.innerHTML = state.quizOptions.map(opt => {
+          const isCorrect = opt.id === missingStage.id;
+          return `
+            <div class="option-card" id="option-card-${opt.id}"
+                 data-dwell="true" data-action="choose-option"
+                 data-stage="${opt.id}" data-correct="${isCorrect ? 'true' : 'false'}">
+              <div class="stage-art">${getStageGraphicHTML(opt.id)}</div>
+              <div class="stage-info">
+                <h3 class="stage-name">${settings.lang === 'en' ? opt.en : opt.zh}</h3>
+                ${settings.lang === 'bilingual' ? `<p class="stage-subname">${opt.en}</p>` : ''}
+              </div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+          `;
+        }).join('');
+
+        footerActions.innerHTML = '';
+
+        if (speakOnEntry && state.started) {
+          speakText(
+            '請看看蝴蝶的生命週期，缺少了哪一個階段？請用眼睛游標注視正確的圖片！',
+            `Which stage is missing in position ${missingStage.num}? Look at the two pictures below and gaze at the correct one.`
+          );
+        }
+      }
+    }
+
+    /* ==========================================================================
+       8. AUTOMATIC FLY-IN ANIMATION ON CORRECT OPTION
+       ========================================================================== */
+    function handleQuizOption(optionEl) {
+      if (state.quizAnswered || state.isAnimatingFlyIn) return;
+      stopIntersectionSFX();
+      const stageId = optionEl.getAttribute('data-stage');
+      const isCorrect = optionEl.getAttribute('data-correct') === 'true';
+      const stage = STAGES.find(s => s.id === stageId);
+
+      clearHints();
+
+      if (!isCorrect) {
+        optionEl.classList.remove('wrong-shake');
+        void optionEl.offsetWidth;
+        optionEl.classList.add('wrong-shake');
+        speakText(
+          '不是這個喔，再試一次，看看另一張圖片吧！',
+          'Not this one! Try again and look at the other picture.'
+        );
+        resetIdleTimer();
+        return;
+      }
+
+      // CORRECT ANSWER! (Pronunciation only after intersection; SFX occurred during intersection)
+      state.quizAnswered = true;
+      state.isAnimatingFlyIn = true;
+      state.completedSteps.add(state.currentStep);
+      renderTopNav();
+
+      speakText(
+        `答對了！這是${stage.zhShort}！太棒了！`,
+        `Correct! This is the ${stage.en}! Great job!`
+      );
+
+      const slotEl = document.getElementById('missing-slot');
+      const startRect = optionEl.getBoundingClientRect();
+      const endRect = slotEl.getBoundingClientRect();
+
+      // Create flying clone
+      const clone = optionEl.cloneNode(true);
+      clone.removeAttribute('data-dwell');
+      clone.classList.add('flying-clone');
+      clone.style.left = startRect.left + 'px';
+      clone.style.top = startRect.top + 'px';
+      clone.style.width = startRect.width + 'px';
+      clone.style.height = startRect.height + 'px';
+      document.body.appendChild(clone);
+
+      optionEl.style.opacity = '0.2';
+
+      const dx = endRect.left - startRect.left;
+      const dy = endRect.top - startRect.top;
+      const sx = endRect.width / startRect.width;
+      const sy = endRect.height / startRect.height;
+
+      const anim = clone.animate(
+        [
+          { transform: 'translate(0px, 0px) scale(1, 1)' },
+          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 30}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2})`, offset: 0.5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }
+        ],
+        {
+          duration: 750,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      anim.onfinish = () => {
+        clone.remove();
+        // Replace missing slot with completed stage card
+        const temp = document.createElement('div');
+        temp.innerHTML = buildStageCardHTML(stage, false);
+        const filledCard = temp.firstElementChild;
+        filledCard.classList.add('explored', 'completion-burst');
+        slotEl.replaceWith(filledCard);
+        state.isAnimatingFlyIn = false;
+
+        // Show Next Question or Victory button after brief pause
+        setTimeout(() => {
+          const footerActions = document.getElementById('footer-actions');
+          if (state.currentStep < 5) {
+            footerActions.innerHTML = `
+              <button class="dwell-btn primary-cta" data-dwell="true" data-action="goto-step" data-step="${state.currentStep + 1}">
+                <span>✨ ${t('下一題', 'Next Question')} →</span>
+                <div class="dwell-progress-bar"></div>
+              </button>
+            `;
+          } else {
+            footerActions.innerHTML = `
+              <button class="dwell-btn primary-cta" data-dwell="true" data-action="show-victory">
+                <span>🏆 ${t('查看成果', 'View Celebration')} ✨</span>
+                <div class="dwell-progress-bar"></div>
+              </button>
+            `;
+          }
+        }, 900);
+      };
+    }
+
+    /* ==========================================================================
+       9. 2-SECOND IDLE SHINING HINT & AUDIO CUE SYSTEM
+       ========================================================================== */
+    function resetIdleTimer() {
+      lastInteractionTime = performance.now();
+      clearHints();
+    }
+
+    function clearHints() {
+      hintVisualActive = false;
+      document.querySelectorAll('.shining-hint').forEach(el => el.classList.remove('shining-hint'));
+      document.querySelectorAll('.slot-beacon').forEach(el => el.classList.remove('slot-beacon'));
+    }
+
+    function checkIdleHint(now) {
+      if (!state.started || state.settingsOpen || state.victoryOpen || state.isAnimatingFlyIn) return;
+      const idleMs = now - lastInteractionTime;
+      if (idleMs < 2000) return;
+
+      if (state.currentStep >= 2 && !state.quizAnswered) {
+        const correctCard = document.querySelector('.option-card[data-correct="true"]');
+        const missingSlot = document.getElementById('missing-slot');
+        if (correctCard && !hintVisualActive) {
+          hintVisualActive = true;
+          correctCard.classList.add('shining-hint');
+          if (missingSlot) missingSlot.classList.add('slot-beacon');
+        }
+        if (settings.hintsEnabled && now - lastAudioHintTime > 8000) {
+          lastAudioHintTime = now;
+          const stageId = correctCard ? correctCard.getAttribute('data-stage') : null;
+          const stage = STAGES.find(s => s.id === stageId);
+          if (stage) {
+            speakText(
+              '提示：請看看發光的圖片，用眼睛游標注視它吧！',
+              `Hint: Look at the shining picture and gaze at the ${stage.en}!`
+            );
+          }
+        }
+      } else if (state.currentStep === 1 && state.exploredStages.size < 4) {
+        // Gentle visual cue on next unexplored stage card
+        if (!hintVisualActive) {
+          const nextStage = STAGES.find(s => !state.exploredStages.has(s.id));
+          if (nextStage) {
+            const card = document.getElementById(`stage-card-${nextStage.id}`);
+            if (card) {
+              hintVisualActive = true;
+              card.classList.add('shining-hint');
+            }
+          }
+        }
+      }
+    }
+
+    /* ==========================================================================
+       10. ACTION DISPATCHER (SHARED BY DWELL ENGINE & DIRECT CLICK FALLBACK)
+       ========================================================================== */
+    function triggerElementAction(el) {
+      const action = el.getAttribute('data-action');
+
+      // Size presets
+      if (el.hasAttribute('data-size-preset')) {
+        settings.scalePercent = parseInt(el.getAttribute('data-size-preset'), 10);
+        saveSettings();
+        applySettingsToDOM();
+        return;
+      }
+
+      // Theme presets
+      if (el.hasAttribute('data-theme-preset')) {
+        settings.theme = el.getAttribute('data-theme-preset');
+        saveSettings();
+        applySettingsToDOM();
+        return;
+      }
+
+      // Accent swatch presets
+      if (el.hasAttribute('data-accent-swatch')) {
+        settings.customAccent = el.getAttribute('data-accent-swatch');
+        saveSettings();
+        applySettingsToDOM();
+        return;
+      }
+
+      // Dialect presets
+      if (el.hasAttribute('data-dialect')) {
+        settings.dialect = el.getAttribute('data-dialect');
+        saveSettings();
+        applySettingsToDOM();
+        speakText('語音已切換完成！', 'Voice updated!');
+        return;
+      }
+
+      switch (action) {
+        case 'start-game':
+          initAudio();
+          state.started = true;
+          document.getElementById('start-overlay').classList.add('hidden');
+          renderCurrentStep(true);
+          break;
+
+        case 'learn-stage': {
+          const stageId = el.getAttribute('data-stage');
+          const stage = STAGES.find(s => s.id === stageId);
+          if (!stage) return;
+          stopIntersectionSFX();
+          resetIdleTimer();
+          state.exploredStages.add(stageId);
+          if (state.exploredStages.size === 4) {
+            state.completedSteps.add(1);
+          }
+          renderCurrentStep(false);
+          speakText(stage.factZh, stage.factEn);
+          break;
+        }
+
+        case 'choose-option':
+          handleQuizOption(el);
+          break;
+
+        case 'goto-step': {
+          const stepNum = parseInt(el.getAttribute('data-step'), 10);
+          if (!isNaN(stepNum)) {
+            state.currentStep = stepNum;
+            renderCurrentStep(true);
+          }
+          break;
+        }
+
+        case 'cycle-lang': {
+          const order = ['zh', 'bilingual', 'en'];
+          settings.lang = order[(order.indexOf(settings.lang) + 1) % order.length];
+          saveSettings();
+          applySettingsToDOM();
+          renderCurrentStep(true);
+          break;
+        }
+
+        case 'replay-audio':
+          resetIdleTimer();
+          renderCurrentStep(true);
+          break;
+
+        case 'open-settings':
+          state.settingsOpen = true;
+          clearHints();
+          document.getElementById('settings-modal').classList.remove('hidden');
+          break;
+
+        case 'close-settings':
+          state.settingsOpen = false;
+          document.getElementById('settings-modal').classList.add('hidden');
+          resetIdleTimer();
+          break;
+
+        case 'toggle-border':
+          settings.thickBorder = !settings.thickBorder;
+          saveSettings();
+          applySettingsToDOM();
+          break;
+
+        case 'toggle-native-cursor':
+          settings.showNativeCursor = !settings.showNativeCursor;
+          saveSettings();
+          applySettingsToDOM();
+          break;
+
+        case 'toggle-sfx':
+          settings.sfxEnabled = !settings.sfxEnabled;
+          saveSettings();
+          applySettingsToDOM();
+          break;
+
+        case 'toggle-hints':
+          settings.hintsEnabled = !settings.hintsEnabled;
+          saveSettings();
+          applySettingsToDOM();
+          break;
+
+        case 'reset-photos':
+          customPhotos = {};
+          document.querySelectorAll('input[data-photo-stage]').forEach(inp => (inp.value = ''));
+          renderCurrentStep(false);
+          break;
+
+        case 'show-victory':
+          stopIntersectionSFX();
+          state.victoryOpen = true;
+          clearHints();
+          document.getElementById('victory-overlay').classList.remove('hidden');
+          speakText(
+            '太棒了！你完成了蝴蝶生命週期的全部挑戰！',
+            'Amazing! You completed all Butterfly Life Cycle challenges!'
+          );
+          break;
+
+        case 'play-again':
+          state.victoryOpen = false;
+          state.exploredStages.clear();
+          state.completedSteps.clear();
+          state.quizOrder = [0, 1, 2, 3];
+          state.currentStep = 1;
+          document.getElementById('victory-overlay').classList.add('hidden');
+          renderCurrentStep(true);
+          break;
+
+        case 'shuffle-round':
+          state.victoryOpen = false;
+          state.completedSteps.delete(2);
+          state.completedSteps.delete(3);
+          state.completedSteps.delete(4);
+          state.completedSteps.delete(5);
+          state.quizOrder = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+          state.currentStep = 2;
+          document.getElementById('victory-overlay').classList.add('hidden');
+          renderCurrentStep(true);
+          break;
+      }
+    }
+
+    /* ==========================================================================
+       11. CUSTOM EYE CURSOR & REQUESTANIMATIONFRAME DWELL ENGINE
+       ========================================================================== */
+    const pointer = { x: -200, y: -200, active: false };
+    const eyeCursorEl = document.getElementById('eye-cursor');
+    const cursorRingEl = document.getElementById('cursor-ring');
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 44; // ~276.46
+
+    let currentHoverEl = null;
+    let dwellStartTime = 0;
+    let dwellTriggeredForEl = null;
+
+    function updatePointerPos(x, y) {
+      pointer.x = x;
+      pointer.y = y;
+      pointer.active = true;
+      eyeCursorEl.style.left = x + 'px';
+      eyeCursorEl.style.top = y + 'px';
+    }
+
+    window.addEventListener('pointermove', (e) => updatePointerPos(e.clientX, e.clientY));
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    // Direct click/tap fallback for educators testing
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-dwell="true"]');
+      if (target) {
+        triggerElementAction(target);
+      }
+    });
+
+    // Keyboard shortcuts (Space or R to Replay Audio)
+    window.addEventListener('keydown', (e) => {
+      if (!state.started || state.settingsOpen) return;
+      if (e.code === 'Space' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        renderCurrentStep(true);
+      }
+    });
+
+    function getVisibleDwellTargets() {
+      // Only intersect targets in the active topmost layer
+      if (!state.started) {
+        return Array.from(document.querySelectorAll('#start-overlay [data-dwell="true"]'));
+      }
+      if (state.settingsOpen) {
+        return Array.from(document.querySelectorAll('#settings-modal [data-dwell="true"]'));
+      }
+      if (state.victoryOpen) {
+        return Array.from(document.querySelectorAll('#victory-overlay [data-dwell="true"]'));
+      }
+      return Array.from(document.querySelectorAll('#app [data-dwell="true"]'));
+    }
+
+    function setRingProgress(progress) {
+      const clamped = Math.max(0, Math.min(1, progress));
+      cursorRingEl.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - clamped)).toFixed(2);
+    }
+
+    function clearHoverVisuals(el) {
+      if (!el) return;
+      el.classList.remove('is-hovered');
+      const bar = el.querySelector('.dwell-progress-bar');
+      if (bar) bar.style.width = '0%';
+    }
+
+    function dwellLoop(now) {
+      checkIdleHint(now);
+
+      if (pointer.active) {
+        const targets = getVisibleDwellTargets();
+        const tolerance = 10; // generous hitbox tolerance in px
+        let hitEl = null;
+
+        for (let i = 0; i < targets.length; i++) {
+          const el = targets[i];
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (
+            pointer.x >= rect.left - tolerance &&
+            pointer.x <= rect.right + tolerance &&
+            pointer.y >= rect.top - tolerance &&
+            pointer.y <= rect.bottom + tolerance
+          ) {
+            hitEl = el;
+            break;
+          }
+        }
+
+        if (hitEl !== currentHoverEl) {
+          stopIntersectionSFX();
+          clearHoverVisuals(currentHoverEl);
+          currentHoverEl = hitEl;
+          dwellStartTime = now;
+          dwellTriggeredForEl = null;
+          setRingProgress(0);
+
+          if (currentHoverEl) {
+            currentHoverEl.classList.add('is-hovered');
+            eyeCursorEl.classList.add('dwelling');
+            startIntersectionSFX(currentHoverEl);
+          } else {
+            eyeCursorEl.classList.remove('dwelling');
+          }
+        }
+
+        if (currentHoverEl && dwellTriggeredForEl !== currentHoverEl) {
+          const dwellDurationMs = settings.dwellTime * 1000;
+          const elapsed = now - dwellStartTime;
+          const progress = elapsed / dwellDurationMs;
+
+          setRingProgress(progress);
+          const bar = currentHoverEl.querySelector('.dwell-progress-bar');
+          if (bar) bar.style.width = Math.min(100, progress * 100).toFixed(1) + '%';
+
+          if (elapsed >= dwellDurationMs) {
+            stopIntersectionSFX();
+            dwellTriggeredForEl = currentHoverEl;
+            const targetToTrigger = currentHoverEl;
+            clearHoverVisuals(targetToTrigger);
+            setRingProgress(0);
+            eyeCursorEl.classList.remove('dwelling');
+            triggerElementAction(targetToTrigger);
+          }
+        }
+      }
+
+      requestAnimationFrame(dwellLoop);
+    }
+
+    /* ==========================================================================
+       12. SETTINGS INPUT LISTENERS & INITIALIZATION
+       ========================================================================== */
+    document.getElementById('input-dwell').addEventListener('input', (e) => {
+      settings.dwellTime = parseFloat(e.target.value);
+      saveSettings();
+      applySettingsToDOM();
+    });
+
+    document.getElementById('input-size').addEventListener('input', (e) => {
+      settings.scalePercent = parseInt(e.target.value, 10);
+      saveSettings();
+      applySettingsToDOM();
+    });
+
+    document.getElementById('input-accent-color').addEventListener('input', (e) => {
+      settings.customAccent = e.target.value;
+      saveSettings();
+      applySettingsToDOM();
+    });
+
+    document.getElementById('input-rate').addEventListener('input', (e) => {
+      settings.speechRate = parseFloat(e.target.value);
+      saveSettings();
+      applySettingsToDOM();
+    });
+
+    document.querySelectorAll('input[data-photo-stage]').forEach((inputEl) => {
+      inputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        const stageId = e.target.getAttribute('data-photo-stage');
+        if (!file || !stageId) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          customPhotos[stageId] = ev.target.result;
+          renderCurrentStep(false);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    window.onload = function () {
+      document.getElementById('start-hero-svg').innerHTML = REALISTIC_SVGS.adult;
+      applySettingsToDOM();
+      renderCurrentStep(false);
+      requestAnimationFrame(dwellLoop);
+    };
+  </script>
+</body>
+</html>
